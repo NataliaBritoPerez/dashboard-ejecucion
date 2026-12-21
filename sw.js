@@ -1,8 +1,9 @@
-const CACHE = "ejecucion-v1";
+const CACHE = "ejecucion-v2";
 const PRECACHE = [
   "/dashboard-ejecucion/",
   "/dashboard-ejecucion/index.html",
   "/dashboard-ejecucion/dashboard_ejecucion.html",
+  "/dashboard-ejecucion/cierres_historicos.js",
   "/dashboard-ejecucion/icon.svg",
   "/dashboard-ejecucion/manifest.json"
 ];

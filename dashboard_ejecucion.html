@@ -31,8 +31,8 @@
     .bc-item.active{color:#1a1a2e;cursor:default;font-weight:600}
     .bc-sep{color:#999}
     /* TABS */
-    .view-tabs{background:white;padding:0 24px;border-bottom:1px solid #E8ECEF;display:flex;gap:4px}
-    .tab-btn{padding:10px 18px;border:none;background:none;font-size:13px;font-weight:500;color:#666;cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s}
+    .view-tabs{background:white;padding:0 24px;border-bottom:1px solid #E8ECEF;display:flex;gap:4px;overflow-x:auto}
+    .tab-btn{padding:10px 18px;border:none;background:none;font-size:13px;font-weight:500;color:#666;cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s;white-space:nowrap}
     .tab-btn:hover{color:#2C5F9E}
     .tab-btn.active{color:#2C5F9E;border-bottom-color:#2C5F9E}
     /* CONTENT */
@@ -90,6 +90,17 @@
     .badge-low{background:#FDECEA;color:#C62828}
     .prog-bar{height:5px;background:#EEE;border-radius:3px;min-width:70px}
     .prog-fill{height:5px;border-radius:3px}
+    .historico-year-row{display:grid;grid-template-columns:76px minmax(0,1fr) 72px;gap:14px;align-items:center;padding:12px 16px;border-bottom:1px solid #E8ECEF}
+    .historico-year-label{display:flex;flex-direction:column;gap:3px}
+    .historico-year-label strong{font-size:14px}
+    .historico-year-label span{font-size:10px;color:#888;white-space:nowrap}
+    .historico-year-track{height:9px;background:#E8ECEF;border-radius:5px;overflow:hidden}
+    .historico-year-fill{height:100%;background:#2C5F9E;border-radius:5px;transition:width .25s}
+    .historico-year-row.current .historico-year-fill{background:#16A34A}
+    .historico-year-values{font-size:11px;color:#666;margin-top:5px}
+    .historico-year-pct{text-align:right;font-size:15px;font-weight:700;color:#2C5F9E;font-variant-numeric:tabular-nums}
+    .historico-year-row.current .historico-year-pct{color:#16A34A}
+    @media(max-width:600px){.historico-year-row{grid-template-columns:58px minmax(0,1fr) 62px;gap:8px;padding:11px 12px}.historico-year-label span{font-size:9px}.historico-year-values{font-size:10px}.historico-year-pct{font-size:13px}}
     /* KPI RESUMEN */
     .kpi-res-wrap{display:flex;justify-content:center;padding:16px 12px;background:#F0F2F5}
     .kpi-res-box{background:white;border-radius:14px;width:100%;max-width:420px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.12)}
@@ -715,6 +726,7 @@
   <button class="tab-btn" onclick="switchTab('areagasto')" id="tabAreaGasto">⚖️ Por Área de Gasto</button>
   <button class="tab-btn active" onclick="switchTab('kpires')" id="tabKPIRes">📱 Resumen KPI</button>
   <button class="tab-btn" onclick="switchTab('sodepal')" id="tabSodepal">🏢 SODEPAL</button>
+  <button class="tab-btn" onclick="switchTab('historico')" id="tabHistorico">📈 Evolución anual</button>
 </div>
 
 <!-- ===== MAIN CONTENT ===== -->
@@ -21836,9 +21848,85 @@
       </div>
     </div>
 
+    <!-- TAB: EVOLUCIÓN ANUAL -->
+    <div id="tabContentHistorico" class="hidden">
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-hdr">
+          <div>
+            <div class="panel-title">Comparativa de ejecución anual</div>
+            <div class="panel-sub">Cierres 2019–2025 y datos actuales del ejercicio en curso</div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#444">
+            Ejercicio
+            <select id="historicoYear" onchange="renderHistorico(this.value)" style="border:1px solid #ddd;border-radius:6px;padding:6px 9px;font-size:12px;background:white"></select>
+          </label>
+        </div>
+        <div class="panel-body">
+          <div id="historicoAviso" style="background:#EFF6FF;border:1px solid #DBEAFE;border-radius:7px;padding:10px 12px;font-size:12px;color:#1e40af"></div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="historicoKpis"></div>
+
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-hdr">
+          <div>
+            <div class="panel-title">Ejecución total por año</div>
+            <div class="panel-sub">% de obligaciones reconocidas sobre crédito actual · 2026 refleja la última carga</div>
+          </div>
+        </div>
+        <div id="historicoBarras"></div>
+      </div>
+
+      <div class="main-grid">
+        <div class="panel">
+          <div class="panel-hdr">
+            <div>
+              <div class="panel-title">Evolución de la ejecución total</div>
+              <div class="panel-sub">% de obligaciones reconocidas sobre crédito actual</div>
+            </div>
+          </div>
+          <div class="panel-body" style="height:260px"><canvas id="chartHistoricoTotal"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-hdr">
+            <div>
+              <div class="panel-title">Evolución por área</div>
+              <div class="panel-sub">% de obligaciones reconocidas sobre crédito del área</div>
+            </div>
+            <select id="historicoArea" onchange="renderHistoricoArea(this.value)" aria-label="Área para ver la evolución" style="max-width:210px;border:1px solid #ddd;border-radius:6px;padding:6px 8px;font-size:12px;background:white"></select>
+          </div>
+          <div class="panel-body" style="height:260px"><canvas id="chartHistoricoArea"></canvas></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <div>
+            <div class="panel-title">Ejecución por área · <span id="historicoAreaYear"></span></div>
+            <div class="panel-sub">Capítulo 1 se muestra por separado; el resto sigue la agrupación funcional de 2026.</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr>
+              <th>Área</th>
+              <th class="num">Crédito actual</th>
+              <th class="num">Obligaciones (O)</th>
+              <th>% Ejecución</th>
+              <th class="num">Pagado (P)</th>
+            </tr></thead>
+            <tbody id="historicoAreaRows"></tbody>
+            <tfoot id="historicoAreaTotal"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
 </div>
 <div class="footer" id="footerTxt">Excmo. Cabildo Insular de La Palma · Ejecución Presupuestaria 2026 · Datos al 21/12/2026</div>
 
+<script src="cierres_historicos.js"></script>
 <script>
 // ================================================================
 /*@@COMP_ANT_START@@*/
@@ -51094,14 +51182,150 @@ function switchTab(tab){
   document.getElementById("tabContentAreaGasto").classList.toggle("hidden",tab!=="areagasto");
   document.getElementById("tabContentKPIRes").classList.toggle("hidden",tab!=="kpires");
   document.getElementById("tabContentSodepal").classList.toggle("hidden",tab!=="sodepal");
+  document.getElementById("tabContentHistorico").classList.toggle("hidden",tab!=="historico");
   document.getElementById("tabAreas").classList.toggle("active",tab==="areas");
   document.getElementById("tabCaps").classList.toggle("active",tab==="capitulos");
   document.getElementById("tabAreaGasto").classList.toggle("active",tab==="areagasto");
   document.getElementById("tabKPIRes").classList.toggle("active",tab==="kpires");
   document.getElementById("tabSodepal").classList.toggle("active",tab==="sodepal");
+  document.getElementById("tabHistorico").classList.toggle("active",tab==="historico");
   if(tab==="areagasto") renderAreaGasto();
   if(tab==="kpires") renderKPIResumen();
   if(tab==="sodepal") renderSodepal();
+  if(tab==="historico") renderHistorico();
+}
+
+function getCierresHistoricos(){
+  const cierres=Object.values(CIERRES_HISTORICOS);
+  const year=Number(CONFIG.periodo);
+  if(Number.isInteger(year)&&year>0){
+    const actual={
+      year,
+      date:CONFIG.fecha,
+      source:"Datos cargados en el dashboard",
+      isCurrent:true,
+      total:{
+        initial:TOTAL.i||0,
+        modifications:TOTAL.m||0,
+        credit:TOTAL.ac||0,
+        authorized:TOTAL.a||0,
+        dispositions:TOTAL.d||0,
+        obligations:TOTAL.o||0,
+        paid:null
+      },
+      areas:AREAS.map(a=>({
+        name:a.n,
+        initial:a.i||0,
+        modifications:a.m||0,
+        credit:a.ac||0,
+        authorized:a.a||0,
+        dispositions:a.d||0,
+        obligations:a.o||0,
+        paid:null
+      }))
+    };
+    const existingIndex=cierres.findIndex(c=>c.year===year);
+    if(existingIndex>=0) cierres[existingIndex]=actual;
+    else cierres.push(actual);
+  }
+  return cierres.sort((a,b)=>a.year-b.year);
+}
+
+function renderHistoricoBarras(cierres){
+  document.getElementById("historicoBarras").innerHTML=cierres.map(c=>{
+    const pct=PCT(c.total.obligations,c.total.credit);
+    const dateLabel=c.isCurrent
+      ? c.date===`31/12/${c.year}`?`Cierre · ${c.date}`:`Datos al ${c.date}`
+      : `Cierre · ${c.date}`;
+    const width=Math.max(0,Math.min(pct,100));
+    return `<div class="historico-year-row${c.isCurrent?" current":""}" aria-label="${c.year}: ${pct.toFixed(2)}% de ejecución">
+      <div class="historico-year-label"><strong>${c.year}</strong><span>${dateLabel}</span></div>
+      <div>
+        <div class="historico-year-track"><div class="historico-year-fill" style="width:${width}%"></div></div>
+        <div class="historico-year-values">O: ${EURK(c.total.obligations)} · Crédito: ${EURK(c.total.credit)}</div>
+      </div>
+      <div class="historico-year-pct">${pct.toFixed(2)}%</div>
+    </div>`;
+  }).join("");
+}
+
+function renderHistorico(yearValue){
+  const cierres=getCierresHistoricos();
+  const yearSelect=document.getElementById("historicoYear");
+  if(!yearSelect.options.length){
+    yearSelect.innerHTML=cierres.map(c=>`<option value="${c.year}">${c.year}</option>`).join("");
+    yearSelect.value=String(cierres[cierres.length-1].year);
+  }
+  const year=Number(yearValue)||Number(yearSelect.value)||cierres[cierres.length-1].year;
+  yearSelect.value=String(year);
+  const seleccion=cierres.find(c=>c.year===year);
+  const t=seleccion.total;
+  const pct=PCT(t.obligations,t.credit);
+  const years=cierres.map(c=>c.year);
+
+  const cierreActual=cierres.find(c=>c.isCurrent);
+  const yearsDefinitivos=cierres.filter(c=>!c.isCurrent).map(c=>c.year);
+  document.getElementById("historicoAviso").textContent=
+    `Cierres definitivos: ${yearsDefinitivos.join(", ")}. ${cierreActual?`${cierreActual.year}: última carga del dashboard al ${cierreActual.date}; se actualizará al cargar nuevos datos.`:`Fuente: ${seleccion.source}.`}`;
+  renderHistoricoBarras(cierres);
+  document.getElementById("historicoAreaYear").textContent=year;
+  renderKPI("historicoKpis",[
+    {cl:"blue",label:"Crédito inicial",val:EURK(t.initial),sub:`Modificaciones: ${EURK(t.modifications)}`},
+    {cl:"purple",label:"Crédito actual",val:EURK(t.credit),sub:`A ${seleccion.date}`},
+    {cl:"green",label:"Obligaciones reconocidas (O)",val:EURK(t.obligations),sub:`Pagado (P): ${t.paid==null?"—":EURK(t.paid)}`},
+    {cl:"orange",label:"% Ejecución (O/Crédito)",val:pct.toFixed(2)+"%",sub:seleccion.isCurrent?"Datos actuales":"Cierre anual",pct:pct}
+  ]);
+
+  const rows=[...seleccion.areas].sort((a,b)=>PCT(b.obligations,b.credit)-PCT(a.obligations,a.credit));
+  document.getElementById("historicoAreaRows").innerHTML=rows.map(a=>{
+    const areaPct=PCT(a.obligations,a.credit);
+    return `<tr>
+      <td>${a.name}</td>
+      <td class="num">${EUR(a.credit)}</td>
+      <td class="num">${EUR(a.obligations)}</td>
+      <td><div style="display:flex;align-items:center;gap:8px">${BAR(areaPct)}${BSP(areaPct)}</div></td>
+      <td class="num">${a.paid==null?"—":EUR(a.paid)}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("historicoAreaTotal").innerHTML=`<tr class="total-row">
+    <td>Total Cabildo</td><td class="num">${EUR(t.credit)}</td><td class="num">${EUR(t.obligations)}</td>
+    <td>${BSP(pct)}</td><td class="num">${t.paid==null?"—":EUR(t.paid)}</td>
+  </tr>`;
+
+  const areas=[...new Set(cierres.flatMap(c=>c.areas.map(a=>a.name)))].sort((a,b)=>a.localeCompare(b,"es"));
+  const areaSelect=document.getElementById("historicoArea");
+  const selectedArea=areaSelect.value;
+  areaSelect.innerHTML=areas.map(name=>`<option value="${name}">${name}</option>`).join("");
+  if(areas.includes(selectedArea)) areaSelect.value=selectedArea;
+
+  mkChart("chartHistoricoTotal",{
+    type:"line",
+    data:{labels:years,datasets:[{
+      label:"Ejecución total",
+      data:cierres.map(c=>PCT(c.total.obligations,c.total.credit)),
+      borderColor:"#2C5F9E",backgroundColor:"#2C5F9E",tension:0.25,pointRadius:5
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,suggestedMax:100,ticks:{callback:v=>v+"%"},grid:{color:"#F0F2F5"}},x:{grid:{display:false}}}}
+  });
+  renderHistoricoArea(areaSelect.value);
+}
+
+function renderHistoricoArea(areaName){
+  const cierres=getCierresHistoricos();
+  mkChart("chartHistoricoArea",{
+    type:"line",
+    data:{labels:cierres.map(c=>c.year),datasets:[{
+      label:areaName,
+      data:cierres.map(c=>{
+        const area=c.areas.find(a=>a.name===areaName);
+        return area?PCT(area.obligations,area.credit):null;
+      }),
+      borderColor:"#2E7D32",backgroundColor:"#2E7D32",tension:0.25,pointRadius:5,spanGaps:false
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,suggestedMax:100,ticks:{callback:v=>v+"%"},grid:{color:"#F0F2F5"}},x:{grid:{display:false}}}}
+  });
 }
 
 function renderKPIResumen(){
@@ -51594,6 +51818,10 @@ function renderTotal(){
         scales:{y:{max:100,ticks:{callback:v=>v+"%",font:{size:10}},grid:{color:"#F0F2F5"}},x:{grid:{display:false},ticks:{font:{size:11}}}}
       }
     });
+  }
+  if(activeTab==="historico"){
+    const yearSelect=document.getElementById("historicoYear");
+    renderHistorico(yearSelect&&yearSelect.value);
   }
 }
 
